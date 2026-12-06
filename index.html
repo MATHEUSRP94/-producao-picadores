@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRODUÇÃO DOS PICADORES</title>
+<meta name="theme-color" content="#1B5E20">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Produção MCB">
+<style>
+/* VOICE: ferramenta de campo, direta, botões grandes para usar no picador
+   IDEA: a mesma folha do formulário de produção, que fica guardada no aparelho até dar sinal
+   PICTURE: o próprio formulário, passo a passo, com a fila de envio no topo
+   COLOUR and TYPE: verde-floresta Megacenter Biomassa, branco, âmbar para "aguardando"; Archivo + Inter
+   LAYOUT: uma coluna, cabeçalho fixo com sinal e fila */
+:root{color-scheme:light dark;--bg:light-dark(#f3f7f2,#0e1a10);--card:light-dark(#fff,#16251a);--ink:light-dark(#10241a,#e6f1e7);--mute:light-dark(#5c6f62,#9db3a2);--line:light-dark(#d5e2d6,#29402f);--g:#1B5E20;--g2:light-dark(#2E7D32,#8fd197);--gl:light-dark(#E8F5E9,#1d3322);--amb:#e8a200;--red:#c62828}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Archivo,Inter,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;padding:12px max(4vw,14px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top h1{margin:0;font-size:18px;font-weight:800;flex:1 1 180px;line-height:1.15}
+.top h1 small{display:block;font:500 12px Inter;opacity:.85}
+.sig{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:#8fe39a}
+.sig.off .dot{background:var(--amb)}
+.fila{display:none;width:100%;background:#fff7df;color:#2a1d00;border-radius:12px;padding:10px 12px;gap:8px;flex-direction:column}
+.fila.on{display:flex}.fila>b{font-size:15px}
+.it{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid #f0dca0;padding-top:8px}
+.it span{flex:1 1 170px;font-size:14px;font-weight:600}
+.it a,.it button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:10px;font-weight:700;text-decoration:none;border:0;font-size:15px}
+.go{background:var(--g);color:#fff}.no{background:#e9e1c9;color:#5a4a1a;pointer-events:none}
+.ok{background:var(--g);color:#fff}.again{background:#2a1d00;color:#fff}
+</style>
+<header class="top">
+  <h1>Produção dos picadores<small>Megacenter Biomassa · funciona sem sinal · v1</small></h1>
+  <div class="sig" id="sig"><span class="dot"></span><span id="sigt">…</span></div>
+  <div class="fila" id="fila"><b id="filat"></b><div id="filal"></div></div>
+</header>
+
+<style>
+main{max-width:720px;margin:0 auto;padding:18px max(4vw,14px) 120px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.sec h2{margin:0 0 4px;font-size:17px;font-weight:700;color:var(--g2)}
+.q{margin-top:14px}.q:first-of-type{margin-top:8px}
+.q>label,.q>.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.q .r{color:var(--red)}
+input,select,textarea{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid #2E7D32;outline-offset:1px}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px}
+.chips.one{grid-template-columns:1fr}
+.chips button{min-height:50px;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;font-weight:600;font-size:15px;padding:8px 10px;text-align:center}
+.chips button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.row .q{margin-top:14px}
+.big{display:flex;align-items:baseline;gap:10px;margin-top:10px;background:var(--gl);border-radius:12px;padding:10px 14px}
+.big .num{font-size:clamp(28px,8vw,40px);font-weight:800;color:var(--g2);line-height:1}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.err{color:var(--red);font-size:13px;font-weight:600;margin:4px 0 0;display:none}
+.bad .err{display:block}.bad input,.bad select,.bad .chips button{border-color:var(--red)}
+.team label{display:flex;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line);font-weight:500}
+.team input{width:24px;height:24px;min-height:0;accent-color:#1B5E20}
+.par{border:1.5px dashed var(--line);border-radius:12px;padding:12px;margin-top:12px}
+.par h3{margin:0;font-size:15px}
+.hide{display:none!important}
+</style>
+<main>
+  <section class="sec">
+    <h2>Turno</h2>
+    <div class="q" data-f="picador"><span class="l">Picador <span class="r">*</span></span><div class="chips" data-c="picador"></div><p class="err">Escolha o picador</p></div>
+    <div class="row">
+      <div class="q" data-f="data"><label for="data">Data da produção <span class="r">*</span></label><input type="date" id="data"><p class="err">Informe a data</p></div>
+      <div class="q" data-f="turno"><span class="l">Turno <span class="r">*</span></span><div class="chips" data-c="turno"></div><p class="err">Dia ou noite?</p></div>
+    </div>
+    <div class="q" data-f="como"><span class="l">Como foi o turno? <span class="r">*</span></span><div class="chips one" data-c="como"></div><p class="err">Escolha uma opção</p></div>
+  </section>
+
+  <section class="sec hide" id="sProd">
+    <h2>Produção do turno</h2>
+    <div class="row">
+      <div class="q"><label for="ini">Começou às</label><input type="time" id="ini"></div>
+      <div class="q"><label for="fim">Terminou às</label><input type="time" id="fim"></div>
+    </div>
+    <p class="hint">Só se o turno foi dividido com outra equipe.</p>
+    <div class="q" data-f="fazenda"><span class="l">Fazenda <span class="r">*</span></span><div class="chips" data-c="fazenda" data-multi="1"></div><p class="err">Escolha a fazenda</p></div>
+    <div class="q" data-f="lider"><span class="l">Líder da frente <span class="r">*</span></span><div class="chips" data-c="lider"></div><p class="err">Escolha o líder</p></div>
+    <div class="row">
+      <div class="q" data-f="hi"><label for="hi">Horímetro inicial <span class="r">*</span></label><input id="hi" inputmode="decimal"><p class="err">Obrigatório</p></div>
+      <div class="q" data-f="hf"><label for="hf">Horímetro final <span class="r">*</span></label><input id="hf" inputmode="decimal"><p class="err">Obrigatório</p></div>
+    </div>
+    <p class="hint" id="horas"></p>
+    <div class="q" data-f="m3"><label for="m3">Produção em m³ <span class="r">*</span></label><input id="m3" inputmode="decimal"><p class="err">Obrigatório</p></div>
+    <div class="big"><span class="num" id="ton">0</span><span>toneladas <span class="hint">(m³ ÷ 4)</span></span></div>
+    <div class="q" data-f="diesel"><label for="diesel">Diesel abastecido (litros) <span class="r">*</span></label><input id="diesel" inputmode="decimal" placeholder="0 se não abasteceu"><p class="err">Obrigatório</p></div>
+    <div class="q"><label for="integ">Integrantes da equipe (opcional)</label><textarea id="integ"></textarea></div>
+    <div class="q" data-f="quem"><label for="quem">Quem está preenchendo <span class="r">*</span></label><input id="quem" autocomplete="off"><p class="err">Obrigatório</p></div>
+    <div class="q"><label for="obs">Observações</label><textarea id="obs"></textarea></div>
+    <div class="q" data-f="folga"><span class="l">A equipe sai de folga depois deste turno? <span class="r">*</span></span><div class="chips" data-c="folga"></div><p class="err">Escolha uma opção</p></div>
+    <div class="q hide" id="qRet"><label for="ret">Data de retorno da folga</label><input type="date" id="ret"></div>
+  </section>
+
+  <section class="sec hide" id="sPar">
+    <h2>Picador parado</h2>
+    <div class="q" data-f="liderp"><span class="l">Líder da frente <span class="r">*</span></span><div class="chips" data-c="liderp"></div><p class="err">Escolha o líder</p></div>
+  </section>
+
+  <section class="sec hide" id="sEq">
+    <h2 id="eqT">Equipe</h2>
+    <p class="hint">Equipe de hoje: desmarque quem NÃO trabalhou.</p>
+    <div class="team" id="team"></div>
+    <div class="q"><label for="novo">Entrou alguém diferente hoje? (nome e função)</label><textarea id="novo"></textarea></div>
+    <div class="q"><label for="obseq">Observação sobre a equipe</label><textarea id="obseq"></textarea></div>
+  </section>
+
+  <section class="sec hide" id="sParadas">
+    <h2>Paradas do turno</h2>
+    <div class="q" data-f="teve"><span class="l">Teve parada no turno? <span class="r">*</span></span><div class="chips" data-c="teve"></div><p class="err">Escolha uma opção</p></div>
+    <div id="pars"></div>
+  </section>
+</main>
+
+<style>
+.save{position:fixed;left:0;right:0;bottom:0;padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.save button{display:block;width:100%;max-width:720px;margin:0 auto;min-height:58px;border:0;border-radius:14px;background:var(--g);color:#fff;font:800 18px Archivo,Inter,sans-serif;box-shadow:0 8px 24px rgba(27,94,32,.35)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;transition:.25s;max-width:92vw;text-align:center;z-index:9;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.hist{max-width:720px;margin:0 auto;padding:0 max(4vw,14px) 110px}
+.hist h2{font-size:16px;margin:0 0 8px}
+.hist ul{padding:0;margin:0}.hist li{list-style:none;display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.st{font-weight:700;white-space:nowrap;color:var(--g2)}.st.p{color:var(--amb)}
+</style>
+<section class="hist"><h2>Últimos lançamentos deste aparelho</h2><ul id="hist"></ul></section>
+<div class="save"><button type="button" id="salvar">Salvar lançamento</button></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSf5qLVxlRykrskvpaxyCWveXGRAv9JAClqclYKVyvT4QsINDA/formResponse';
+const E={picador:1705658453,data:1626436814,turno:1033006452,como:968953740,ini:70605036,fim:1628866241,fazenda:1781969229,lider:1176847503,hi:754261998,hf:391253125,m3:1724153765,diesel:1107412039,integ:916212488,quem:1787925449,obs:93969911,folga:1140366634,ret:1006593510,liderp:896655817,teve:146449602};
+const LID=['Paulo Cesar (PI-01)','Emerson (PI-02)','Marcos Vinicius (PI-03)','Jeferson (PI-04)','Maxwell (Folguistas)','PI-05'];
+const EQ=[
+ {pg:2,c:546012074,n:105195887,o:537260798,m:['Paulo Cesar - Encarregado','Luis Eduardo - Escavadeira','Leonardo - Op. Picador','Anderson Pinheiro - Op. Pá','Ederson - Tratorista','Rafael Castanho - Tratorista']},
+ {pg:3,c:213376525,n:693881540,o:857252863,m:['Emerson - Encarregado','Valdinei - Escavadeira','Gleison - Op. Picador','Afonso - Op. Pá','Maicon - Tratorista','Ranildo - Tratorista']},
+ {pg:4,c:731540840,n:1789881942,o:237580380,m:['Marcos Vinicius - Encarregado','Douglas Clementino - Escavadeira','Rodolfo Venâncio - Op. Picador','Edson Batistas - Op. Pá','Anderson Venâncio - Tratorista','Clarisvaldo Venâncio - Caminhão']},
+ {pg:5,c:1386806269,n:1678274442,o:1465350516,m:['Jeferson - Encarregado','Felipe Almeida - Escavadeira','Vinicius Castanho - Controlista','Felipe Henrique - Op. Pá','Vagner - Tratorista']},
+ {pg:6,c:787998820,n:1526416948,o:655926040,m:['Maxwell - Encarregado','Rodinei - Escavadeira','Fabio Anjos - Op. Picador','Denilson - Op. Pá','Vitor - Tratorista']},
+ {pg:7,c:1816902337,n:1560937276,o:582462928,m:['Encarregado','Rafael Souza - Escavadeira','Luis Gutierre - Op. Picador','Matheus Felipe - Op. Pá','Ruan - Tratorista']}];
+const PE=[[1486055501,1499243166,823690558,113224995,1430079474],[2105056053,1887574920,848196099,1576060304,608576130],[576645755,1114205368,1985768835,451325506,257269066],[429838660,1139572013,1150337114,1279095400,853678431],[1225636343,1257434300,1213296548,1290423734,1738577470],[2054885581,1836942681,905937650,2032032070,null]];
+const TIPOS=['Manutenção corretiva (quebrou algo)','Manutenção preventiva (engraxar, filtro, revisão)','Troca de faca','Abastecimento','Chuva / terreno molhado','Aguardando caminhão','Aguardando trator / escavadeira','Falta de madeira / mudança de quadra ou área','Refeição / troca de turno','Outro (explicar no campo abaixo)'];
+const OPC={picador:['PI-01','PI-02','PI-03','PI-04','PI-05'],turno:['Dia','Noite'],como:['Produziu','Picador parado (manutenção, chuva, mudança de fazenda)'],fazenda:['Baguaçu','Graminha','Palmeiras','Santa Maria (LDC)','Santa Mônica','Santa Terezinha'],lider:LID,liderp:LID,folga:['Não','Sim'],teve:['Sim','Não']};
+const K={fila:'mcb_fila_v2',hist:'mcb_hist_v2',mem:'mcb_mem_v2'};
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nb=v=>{let s=String(v).trim();if(!s)return null;if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s.replace(',','.'));return isNaN(n)?null:n};
+const sel={picador:'',turno:'',como:'',fazenda:[],lider:'',liderp:'',folga:'',teve:''};
+let tT;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),3400)}
+
+document.querySelectorAll('[data-c]').forEach(g=>{const k=g.dataset.c;g.innerHTML=OPC[k].map(o=>`<button type="button" aria-pressed="false">${esc(o)}</button>`).join('');
+  g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>pick(k,b.textContent,!!g.dataset.multi)))});
+function paint(k){document.querySelectorAll(`[data-c="${k}"] button`).forEach(b=>b.setAttribute('aria-pressed',String(Array.isArray(sel[k])?sel[k].includes(b.textContent):sel[k]===b.textContent)))}
+function pick(k,v,multi){if(multi){sel[k]=sel[k].includes(v)?sel[k].filter(x=>x!==v):[...sel[k],v]}else sel[k]=v;paint(k);
+  document.querySelector(`[data-f="${k}"]`)?.classList.remove('bad');
+  if(k==='folga')$('qRet').classList.toggle('hide',v!=='Sim');
+  if(k==='teve'){if(v==='Sim'&&!$('pars').children.length)addPar();if(v==='Não')$('pars').innerHTML=''}
+  if(k==='lider'||k==='liderp'){montarEq();const q=ls.get(K.mem,{})[v];if(q&&!$('quem').value)$('quem').value=q}
+  fluxo()}
+function lidAtual(){return sel.como==='Produziu'?sel.lider:sel.liderp}
+function fluxo(){const p=sel.como==='Produziu',pa=sel.como.startsWith('Picador parado');
+  $('sProd').classList.toggle('hide',!p);$('sPar').classList.toggle('hide',!pa);
+  const l=lidAtual();$('sEq').classList.toggle('hide',!l);$('sParadas').classList.toggle('hide',!l)}
+function montarEq(){const i=LID.indexOf(lidAtual());if(i<0)return;$('eqT').textContent='Equipe – '+LID[i];
+  $('team').innerHTML=EQ[i].m.map((m,j)=>`<label><input type="checkbox" checked data-m="${j}"> ${esc(m)}</label>`).join('')}
+
+function addPar(){const n=$('pars').children.length;if(n>=6)return;const d=document.createElement('div');d.className='par';
+  d.innerHTML=`<h3>Parada ${n+1}</h3><div class="row"><div class="q" data-p="i"><label>Hora de início <span class="r">*</span></label><input type="time" class="pi"><p class="err">Obrigatório</p></div><div class="q" data-p="f"><label>Hora de fim <span class="r">*</span></label><input type="time" class="pf"><p class="err">Obrigatório</p></div></div>
+  <div class="q" data-p="t"><label>Tipo <span class="r">*</span></label><select class="pt"><option value="">Escolha…</option>${TIPOS.map(t=>`<option>${esc(t)}</option>`).join('')}</select><p class="err">Escolha o tipo</p></div>
+  <div class="q" data-p="d"><label>O que aconteceu <span class="r">*</span></label><input class="pd"><p class="err">Obrigatório</p></div>
+  ${n<5?`<div class="q"><span class="l">Teve outra parada depois da parada ${n+1}? <span class="r">*</span></span><div class="chips po"><button type="button" aria-pressed="false">Sim</button><button type="button" aria-pressed="true">Não</button></div></div>`:''}`;
+  d.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',()=>x.closest('.q').classList.remove('bad')));
+  d.querySelectorAll('.po button').forEach(b=>b.addEventListener('click',()=>{d.querySelectorAll('.po button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    const idx=[...$('pars').children].indexOf(d);if(b.textContent==='Sim'){if(idx===$('pars').children.length-1)addPar()}else{while($('pars').children.length>idx+1)$('pars').lastElementChild.remove()}}));
+  $('pars').appendChild(d)}
+
+function calc(){const m=nb($('m3').value);$('ton').textContent=m==null?'0':(m/4).toLocaleString('pt-BR',{maximumFractionDigits:2});
+  const a=nb($('hi').value),b=nb($('hf').value);$('horas').textContent=a!=null&&b!=null&&b>=a?`Horas no horímetro: ${(b-a).toLocaleString('pt-BR',{maximumFractionDigits:1})} h`:''}
+['m3','hi','hf','diesel','quem','data'].forEach(i=>$(i).addEventListener('input',()=>{calc();document.querySelector(`[data-f="${i}"]`)?.classList.remove('bad')}));
+
+function validar(){let ok=true;const bad=k=>{document.querySelector(`[data-f="${k}"]`).classList.add('bad');ok=false};
+  if(!sel.picador)bad('picador');if(!$('data').value)bad('data');if(!sel.turno)bad('turno');if(!sel.como)bad('como');
+  if(sel.como==='Produziu'){if(!sel.fazenda.length)bad('fazenda');if(!sel.lider)bad('lider');
+    ['hi','hf','m3','diesel'].forEach(k=>{if(nb($(k).value)==null)bad(k)});if(!$('quem').value.trim())bad('quem');if(!sel.folga)bad('folga')}
+  else if(sel.como&&!sel.liderp)bad('liderp');
+  if(lidAtual()&&!sel.teve)bad('teve');
+  $('pars').querySelectorAll('.par').forEach(p=>{[['i','.pi'],['f','.pf'],['t','.pt'],['d','.pd']].forEach(([q,c])=>{if(!p.querySelector(c).value.trim()){p.querySelector(`[data-p="${q}"]`).classList.add('bad');ok=false}})});
+  if(!ok)document.querySelector('.bad')?.scrollIntoView({behavior:'smooth',block:'center'});return ok}
+
+function montarURL(){const P=new URLSearchParams();const a=(e,v)=>{if(v!==''&&v!=null)P.append('entry.'+e,v)};
+  const dt=(e,v)=>{if(!v)return;const[y,m,d]=v.split('-');P.append(`entry.${e}_year`,y);P.append(`entry.${e}_month`,String(+m));P.append(`entry.${e}_day`,String(+d))};
+  const hr=(e,v)=>{if(!v)return;const[h,m]=v.split(':');P.append(`entry.${e}_hour`,h);P.append(`entry.${e}_minute`,m)};
+  a(E.picador,sel.picador);dt(E.data,$('data').value);a(E.turno,sel.turno);a(E.como,sel.como);
+  const pages=[0];const prod=sel.como==='Produziu';
+  if(prod){pages.push(1);hr(E.ini,$('ini').value);hr(E.fim,$('fim').value);sel.fazenda.forEach(f=>a(E.fazenda,f));a(E.lider,sel.lider);
+    a(E.hi,$('hi').value.trim());a(E.hf,$('hf').value.trim());a(E.m3,$('m3').value.trim());a(E.diesel,$('diesel').value.trim());
+    a(E.integ,$('integ').value.trim());a(E.quem,$('quem').value.trim());a(E.obs,$('obs').value.trim());a(E.folga,sel.folga);if(sel.folga==='Sim')dt(E.ret,$('ret').value)}
+  else{pages.push(15);a(E.liderp,sel.liderp)}
+  const eq=EQ[LID.indexOf(lidAtual())];pages.push(eq.pg);
+  $('team').querySelectorAll('input:checked').forEach(c=>a(eq.c,eq.m[+c.dataset.m]));a(eq.n,$('novo').value.trim());a(eq.o,$('obseq').value.trim());
+  pages.push(8);a(E.teve,sel.teve);
+  [...$('pars').children].forEach((p,i)=>{const e=PE[i];pages.push(9+i);hr(e[0],p.querySelector('.pi').value);hr(e[1],p.querySelector('.pf').value);a(e[2],p.querySelector('.pt').value);a(e[3],p.querySelector('.pd').value.trim());
+    if(e[4])a(e[4],i<$('pars').children.length-1?'Sim':'Não')});
+  P.append('pageHistory',pages.join(','));P.append('submit','Submit');return FORM+'?'+P.toString()}
+
+$('salvar').addEventListener('click',()=>{if(!validar()){toast('Falta preencher os campos em vermelho');return}
+  const d=$('data').value.split('-');const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),url:montarURL(),
+    t:`${sel.picador} · ${d[2]}/${d[1]} ${sel.turno} · ${sel.como==='Produziu'?($('m3').value.trim()+' m³'):'parado'}`,em:new Date().toLocaleString('pt-BR')};
+  const fila=ls.get(K.fila,[]);fila.push(r);if(!ls.set(K.fila,fila)){toast('Não consegui guardar neste aparelho. Tente de novo.');return}
+  if(lidAtual()&&$('quem').value.trim()){const m=ls.get(K.mem,{});m[lidAtual()]=$('quem').value.trim();ls.set(K.mem,m)}
+  hist(r.id,r.t,'p');limpar();render();window.scrollTo({top:0,behavior:'smooth'});
+  toast(navigator.onLine?'Salvo! Enviando…':'Salvo no aparelho. Envia sozinho quando der sinal.');enviar()});
+
+function limpar(){['ini','fim','hi','hf','m3','diesel','integ','obs','ret','novo','obseq'].forEach(i=>$(i).value='');
+  Object.assign(sel,{picador:'',turno:'',como:'',fazenda:[],lider:'',liderp:'',folga:'',teve:''});Object.keys(OPC).forEach(paint);
+  $('pars').innerHTML='';$('team').innerHTML='';$('qRet').classList.add('hide');$('data').value=hoje();calc();fluxo()}
+
+function hist(id,t,s){const h=ls.get(K.hist,[]);const x=h.find(y=>y.id===id);if(x)x.s=s;else h.unshift({id,t,s});ls.set(K.hist,h.slice(0,15))}
+function render(){const on=navigator.onLine,f=ls.get(K.fila,[]);
+  $('sig').classList.toggle('off',!on);$('sigt').textContent=on?'Com sinal':'Sem sinal';
+  $('fila').classList.toggle('on',f.length>0);
+  $('filat').textContent=f.length===1?'1 lançamento aguardando envio':`${f.length} lançamentos aguardando envio`;
+  $('filal').innerHTML=f.map(r=>`<div class="it"><span>${esc(r.t)}</span></div>`).join('')+`<div class="it"><span>${on?'Enviando automaticamente…':'Sem sinal: envia sozinho quando der área.'}</span>${on?'<button type="button" class="go" id="envAgora">Enviar agora</button>':''}</div>`;
+  const h=ls.get(K.hist,[]);$('hist').innerHTML=h.length?h.map(x=>`<li><span>${esc(x.t)}</span><span class="st ${x.s}">${x.s==='e'?'✓ Enviado':'⏳ Aguardando'}</span></li>`).join(''):'<li><span class="hint">Nenhum lançamento ainda.</span></li>'}
+let enviando=false;
+async function enviar(){if(enviando||!navigator.onLine){render();return}const f=ls.get(K.fila,[]);if(!f.length){render();return}
+  enviando=true;let ok=0;
+  for(const r of f){try{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),20000);
+      await fetch(r.url,{mode:'no-cors',cache:'no-store',signal:ctl.signal});clearTimeout(tm);
+      ls.set(K.fila,ls.get(K.fila,[]).filter(x=>x.id!==r.id));hist(r.id,r.t,'e');ok++}catch(e){break}}
+  enviando=false;render();if(ok)toast(ok===1?'1 lançamento enviado ✓':`${ok} lançamentos enviados ✓`)}
+$('filal').addEventListener('click',e=>{if(e.target.id==='envAgora')enviar()});
+window.addEventListener('online',()=>{render();setTimeout(enviar,1500)});window.addEventListener('offline',render);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)enviar()});
+setInterval(enviar,60000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('data').value=hoje();calc();fluxo();render();enviar();
+}
+</script>
+</body>
+</html>
