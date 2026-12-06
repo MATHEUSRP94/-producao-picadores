@@ -1,7 +1,7 @@
 // Guarda o app no aparelho para abrir sem sinal e envia os lançamentos quando volta a internet,
 // mesmo com o app fechado (Android/Chrome). Mude a versão a cada atualização.
 importScripts('fila.js');
-const V='mcb-producao-v2';
+const V='mcb-producao-v3';
 const ARQ=['./','index.html','fila.js','manifest.json','icon-192.png','icon-512.png','icon-180.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(ARQ)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

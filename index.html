@@ -42,7 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ok{background:var(--g);color:#fff}.again{background:#2a1d00;color:#fff}
 </style>
 <header class="top">
-  <h1>Produção dos picadores<small>Megacenter Biomassa · funciona sem sinal · v2</small></h1>
+  <h1>Produção dos picadores<small>Megacenter Biomassa · funciona sem sinal · v3</small></h1>
   <div class="sig" id="sig"><span class="dot"></span><span id="sigt">…</span></div>
   <div class="fila" id="fila"><b id="filat"></b><div id="filal"></div></div>
 </header>
@@ -102,7 +102,6 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
     <div class="q" data-f="m3"><label for="m3">Produção em m³ <span class="r">*</span></label><input id="m3" inputmode="decimal"><p class="err">Obrigatório</p></div>
     <div class="big"><span class="num" id="ton">0</span><span>toneladas <span class="hint">(m³ ÷ 4)</span></span></div>
     <div class="q" data-f="diesel"><label for="diesel">Diesel abastecido (litros) <span class="r">*</span></label><input id="diesel" inputmode="decimal" placeholder="0 se não abasteceu"><p class="err">Obrigatório</p></div>
-    <div class="q"><label for="integ">Integrantes da equipe (opcional)</label><textarea id="integ"></textarea></div>
     <div class="q" data-f="quem"><label for="quem">Quem está preenchendo <span class="r">*</span></label><input id="quem" autocomplete="off"><p class="err">Obrigatório</p></div>
     <div class="q"><label for="obs">Observações</label><textarea id="obs"></textarea></div>
     <div class="q" data-f="folga"><span class="l">A equipe sai de folga depois deste turno? <span class="r">*</span></span><div class="chips" data-c="folga"></div><p class="err">Escolha uma opção</p></div>
@@ -214,7 +213,7 @@ function montarURL(){const P=new URLSearchParams();const a=(e,v)=>{if(v!==''&&v!
   const pages=[0];const prod=sel.como==='Produziu';
   if(prod){pages.push(1);hr(E.ini,$('ini').value);hr(E.fim,$('fim').value);sel.fazenda.forEach(f=>a(E.fazenda,f));a(E.lider,sel.lider);
     a(E.hi,$('hi').value.trim());a(E.hf,$('hf').value.trim());a(E.m3,$('m3').value.trim());a(E.diesel,$('diesel').value.trim());
-    a(E.integ,$('integ').value.trim());a(E.quem,$('quem').value.trim());a(E.obs,$('obs').value.trim());a(E.folga,sel.folga);if(sel.folga==='Sim')dt(E.ret,$('ret').value)}
+    a(E.quem,$('quem').value.trim());a(E.obs,$('obs').value.trim());a(E.folga,sel.folga);if(sel.folga==='Sim')dt(E.ret,$('ret').value)}
   else{pages.push(15);a(E.liderp,sel.liderp)}
   const eq=EQ[LID.indexOf(lidAtual())];pages.push(eq.pg);
   $('team').querySelectorAll('input:checked').forEach(c=>a(eq.c,eq.m[+c.dataset.m]));a(eq.n,$('novo').value.trim());a(eq.o,$('obseq').value.trim());
@@ -231,7 +230,7 @@ $('salvar').addEventListener('click',async()=>{if(!validar()){toast('Falta preen
   hist(r.id,r.t,'p');limpar();await render();window.scrollTo({top:0,behavior:'smooth'});
   toast(navigator.onLine?'Salvo! Enviando…':'Salvo no aparelho. Envia sozinho quando der sinal, mesmo com o app fechado.');enviar()});
 
-function limpar(){['ini','fim','hi','hf','m3','diesel','integ','obs','ret','novo','obseq'].forEach(i=>$(i).value='');
+function limpar(){['ini','fim','hi','hf','m3','diesel','obs','ret','novo','obseq'].forEach(i=>$(i).value='');
   Object.assign(sel,{picador:'',turno:'',como:'',fazenda:[],lider:'',liderp:'',folga:'',teve:''});Object.keys(OPC).forEach(paint);
   $('pars').innerHTML='';$('team').innerHTML='';$('qRet').classList.add('hide');$('data').value=hoje();calc();fluxo()}
 
