@@ -42,7 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ok{background:var(--g);color:#fff}.again{background:#2a1d00;color:#fff}
 </style>
 <header class="top">
-  <h1>Produção dos picadores<small>Megacenter Biomassa · funciona sem sinal · v1</small></h1>
+  <h1>Produção dos picadores<small>Megacenter Biomassa · funciona sem sinal · v2</small></h1>
   <div class="sig" id="sig"><span class="dot"></span><span id="sigt">…</span></div>
   <div class="fila" id="fila"><b id="filat"></b><div id="filal"></div></div>
 </header>
@@ -143,6 +143,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 <div class="save"><button type="button" id="salvar">Salvar lançamento</button></div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="fila.js"></script>
 <script>
 {
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSf5qLVxlRykrskvpaxyCWveXGRAv9JAClqclYKVyvT4QsINDA/formResponse';
@@ -222,38 +223,44 @@ function montarURL(){const P=new URLSearchParams();const a=(e,v)=>{if(v!==''&&v!
     if(e[4])a(e[4],i<$('pars').children.length-1?'Sim':'Não')});
   P.append('pageHistory',pages.join(','));P.append('submit','Submit');return FORM+'?'+P.toString()}
 
-$('salvar').addEventListener('click',()=>{if(!validar()){toast('Falta preencher os campos em vermelho');return}
+$('salvar').addEventListener('click',async()=>{if(!validar()){toast('Falta preencher os campos em vermelho');return}
   const d=$('data').value.split('-');const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),url:montarURL(),
     t:`${sel.picador} · ${d[2]}/${d[1]} ${sel.turno} · ${sel.como==='Produziu'?($('m3').value.trim()+' m³'):'parado'}`,em:new Date().toLocaleString('pt-BR')};
-  const fila=ls.get(K.fila,[]);fila.push(r);if(!ls.set(K.fila,fila)){toast('Não consegui guardar neste aparelho. Tente de novo.');return}
+  try{await FILA.por(r)}catch(e){toast('Não consegui guardar neste aparelho. Tente de novo.');return}
   if(lidAtual()&&$('quem').value.trim()){const m=ls.get(K.mem,{});m[lidAtual()]=$('quem').value.trim();ls.set(K.mem,m)}
-  hist(r.id,r.t,'p');limpar();render();window.scrollTo({top:0,behavior:'smooth'});
-  toast(navigator.onLine?'Salvo! Enviando…':'Salvo no aparelho. Envia sozinho quando der sinal.');enviar()});
+  hist(r.id,r.t,'p');limpar();await render();window.scrollTo({top:0,behavior:'smooth'});
+  toast(navigator.onLine?'Salvo! Enviando…':'Salvo no aparelho. Envia sozinho quando der sinal, mesmo com o app fechado.');enviar()});
 
 function limpar(){['ini','fim','hi','hf','m3','diesel','integ','obs','ret','novo','obseq'].forEach(i=>$(i).value='');
   Object.assign(sel,{picador:'',turno:'',como:'',fazenda:[],lider:'',liderp:'',folga:'',teve:''});Object.keys(OPC).forEach(paint);
   $('pars').innerHTML='';$('team').innerHTML='';$('qRet').classList.add('hide');$('data').value=hoje();calc();fluxo()}
 
-function hist(id,t,s){const h=ls.get(K.hist,[]);const x=h.find(y=>y.id===id);if(x)x.s=s;else h.unshift({id,t,s});ls.set(K.hist,h.slice(0,15))}
-function render(){const on=navigator.onLine,f=ls.get(K.fila,[]);
+function hist(id,t,s){const h=ls.get(K.hist,[]);const x=h.find(y=>y.id===id);if(x)x.s=s;else if(t)h.unshift({id,t,s});ls.set(K.hist,h.slice(0,15))}
+async function render(){const on=navigator.onLine;let f=[];try{f=await FILA.todos()}catch(e){}
+  const ids=new Set(f.map(x=>x.id));const h0=ls.get(K.hist,[]);let mud=0;h0.forEach(x=>{if(x.s==='p'&&!ids.has(x.id)){x.s='e';mud=1}});if(mud)ls.set(K.hist,h0);
   $('sig').classList.toggle('off',!on);$('sigt').textContent=on?'Com sinal':'Sem sinal';
   $('fila').classList.toggle('on',f.length>0);
   $('filat').textContent=f.length===1?'1 lançamento aguardando envio':`${f.length} lançamentos aguardando envio`;
-  $('filal').innerHTML=f.map(r=>`<div class="it"><span>${esc(r.t)}</span></div>`).join('')+`<div class="it"><span>${on?'Enviando automaticamente…':'Sem sinal: envia sozinho quando der área.'}</span>${on?'<button type="button" class="go" id="envAgora">Enviar agora</button>':''}</div>`;
+  $('filal').innerHTML=f.map(r=>`<div class="it"><span>${esc(r.t)}</span></div>`).join('')+`<div class="it"><span>${on?'Enviando automaticamente…':'Sem sinal: envia sozinho quando der área, mesmo com o app fechado.'}</span>${on?'<button type="button" class="go" id="envAgora">Enviar agora</button>':''}</div>`;
   const h=ls.get(K.hist,[]);$('hist').innerHTML=h.length?h.map(x=>`<li><span>${esc(x.t)}</span><span class="st ${x.s}">${x.s==='e'?'✓ Enviado':'⏳ Aguardando'}</span></li>`).join(''):'<li><span class="hint">Nenhum lançamento ainda.</span></li>'}
+
+// Envio: onde o aparelho permite (Android/Chrome), quem envia é o service worker, com o app aberto ou fechado.
+// Onde não permite (iPhone), a própria página envia quando está aberta.
 let enviando=false;
-async function enviar(){if(enviando||!navigator.onLine){render();return}const f=ls.get(K.fila,[]);if(!f.length){render();return}
-  enviando=true;let ok=0;
-  for(const r of f){try{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),20000);
-      await fetch(r.url,{mode:'no-cors',cache:'no-store',signal:ctl.signal});clearTimeout(tm);
-      ls.set(K.fila,ls.get(K.fila,[]).filter(x=>x.id!==r.id));hist(r.id,r.t,'e');ok++}catch(e){break}}
-  enviando=false;render();if(ok)toast(ok===1?'1 lançamento enviado ✓':`${ok} lançamentos enviados ✓`)}
+async function enviar(){try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.ready;
+    if(reg&&reg.sync){await reg.sync.register('enviar-producao');setTimeout(render,4000);return}}catch(e){}
+  if(enviando||!navigator.onLine){render();return}enviando=true;let ok=[];
+  try{ok=await FILA.enviarTudo()}catch(e){}finally{enviando=false}
+  ok.forEach(id=>hist(id,'','e'));await render();if(ok.length)toast(ok.length===1?'1 lançamento enviado ✓':`${ok.length} lançamentos enviados ✓`)}
 $('filal').addEventListener('click',e=>{if(e.target.id==='envAgora')enviar()});
 window.addEventListener('online',()=>{render();setTimeout(enviar,1500)});window.addEventListener('offline',render);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)enviar()});
-setInterval(enviar,60000);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-$('data').value=hoje();calc();fluxo();render();enviar();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();enviar()}});
+setInterval(()=>{if(navigator.onLine)enviar()},60000);
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.enviados){const n=e.data.enviados.length;e.data.enviados.forEach(id=>hist(id,'','e'));render();if(n)toast(n===1?'1 lançamento enviado ✓':`${n} lançamentos enviados ✓`)}})}
+// Lançamentos que ficaram na versão anterior (guardados no localStorage) passam para a fila nova.
+(async()=>{try{const v=ls.get('mcb_fila_v2',[]);for(const r of v)await FILA.por(r);if(v.length)localStorage.removeItem('mcb_fila_v2')}catch(e){}
+  $('data').value=hoje();calc();fluxo();await render();enviar()})();
 }
 </script>
 </body>

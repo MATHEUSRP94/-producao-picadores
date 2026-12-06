@@ -1,6 +1,8 @@
-// Guarda o app no aparelho para abrir sem sinal. Mude a versão a cada atualização.
-const V='mcb-producao-v1';
-const ARQ=['./','index.html','manifest.json','icon-192.png','icon-512.png','icon-180.png'];
+// Guarda o app no aparelho para abrir sem sinal e envia os lançamentos quando volta a internet,
+// mesmo com o app fechado (Android/Chrome). Mude a versão a cada atualização.
+importScripts('fila.js');
+const V='mcb-producao-v2';
+const ARQ=['./','index.html','fila.js','manifest.json','icon-192.png','icon-512.png','icon-180.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(ARQ)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
@@ -12,3 +14,10 @@ self.addEventListener('fetch',e=>{
     return cached||rede;
   }));
 });
+async function enviarEAvisar(){
+  let ok=[],erro=null;
+  try{ok=await FILA.enviarTudo()}catch(e){erro=e}
+  const cs=await self.clients.matchAll({includeUncontrolled:true});cs.forEach(c=>c.postMessage({enviados:ok}));
+  if(erro)throw erro; // o Android tenta de novo sozinho mais tarde
+}
+self.addEventListener('sync',e=>{if(e.tag==='enviar-producao')e.waitUntil(enviarEAvisar())});
