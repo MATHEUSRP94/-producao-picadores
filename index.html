@@ -42,7 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ok{background:var(--g);color:#fff}.again{background:#2a1d00;color:#fff}
 </style>
 <header class="top">
-  <h1>Produção dos picadores<small>Megacenter Biomassa · funciona sem sinal · v3</small></h1>
+  <h1>Produção dos picadores<small>Megacenter Biomassa · funciona sem sinal · v4</small></h1>
   <div class="sig" id="sig"><span class="dot"></span><span id="sigt">…</span></div>
   <div class="fila" id="fila"><b id="filat"></b><div id="filal"></div></div>
 </header>
@@ -157,7 +157,7 @@ const EQ=[
  {pg:7,c:1816902337,n:1560937276,o:582462928,m:['Encarregado','Rafael Souza - Escavadeira','Luis Gutierre - Op. Picador','Matheus Felipe - Op. Pá','Ruan - Tratorista']}];
 const PE=[[1486055501,1499243166,823690558,113224995,1430079474],[2105056053,1887574920,848196099,1576060304,608576130],[576645755,1114205368,1985768835,451325506,257269066],[429838660,1139572013,1150337114,1279095400,853678431],[1225636343,1257434300,1213296548,1290423734,1738577470],[2054885581,1836942681,905937650,2032032070,null]];
 const TIPOS=['Manutenção corretiva (quebrou algo)','Manutenção preventiva (engraxar, filtro, revisão)','Troca de faca','Abastecimento','Chuva / terreno molhado','Aguardando caminhão','Aguardando trator / escavadeira','Falta de madeira / mudança de quadra ou área','Refeição / troca de turno','Outro (explicar no campo abaixo)'];
-const OPC={picador:['PI-01','PI-02','PI-03','PI-04','PI-05'],turno:['Dia','Noite'],como:['Produziu','Picador parado (manutenção, chuva, mudança de fazenda)'],fazenda:['Baguaçu','Graminha','Palmeiras','Santa Maria (LDC)','Santa Mônica','Santa Terezinha'],lider:LID,liderp:LID,folga:['Não','Sim'],teve:['Sim','Não']};
+const OPC={picador:['PI-01','PI-02','PI-03','PI-04','PI-05'],turno:['Dia','Noite'],como:['Produziu','Picador parado (manutenção, chuva, mudança de fazenda)'],fazenda:['Baguaçu','Graminha','Palmeiras','Ribeirão Claro','Santa Maria (LDC)','Santa Mônica','Santa Terezinha'],lider:LID,liderp:LID,folga:['Não','Sim'],teve:['Sim','Não']};
 const K={fila:'mcb_fila_v2',hist:'mcb_hist_v2',mem:'mcb_mem_v2'};
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const $=id=>document.getElementById(id);
