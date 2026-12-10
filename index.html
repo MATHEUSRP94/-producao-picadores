@@ -93,6 +93,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
     </div>
     <p class="hint">Só se o turno foi dividido com outra equipe.</p>
     <div class="q" data-f="fazenda"><span class="l">Fazenda <span class="r">*</span></span><div class="chips" data-c="fazenda" data-multi="1"></div><p class="err">Escolha a fazenda</p></div>
+    <div class="q hide" data-f="rampa" id="qRampa"><span class="l">Rampa (Palmeiras) <span class="r">*</span></span><div class="chips" data-c="rampa" data-multi="1"></div><p class="err">Escolha a rampa em que picou</p></div>
     <div class="q" data-f="lider"><span class="l">Líder da frente <span class="r">*</span></span><div class="chips" data-c="lider"></div><p class="err">Escolha o líder</p></div>
     <div class="row">
       <div class="q" data-f="hi"><label for="hi">Horímetro inicial <span class="r">*</span></label><input id="hi" inputmode="decimal"><p class="err">Obrigatório</p></div>
@@ -146,7 +147,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 <script>
 {
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSf5qLVxlRykrskvpaxyCWveXGRAv9JAClqclYKVyvT4QsINDA/formResponse';
-const E={picador:1705658453,data:1626436814,turno:1033006452,como:968953740,ini:70605036,fim:1628866241,fazenda:1781969229,lider:1176847503,hi:754261998,hf:391253125,m3:1724153765,diesel:1107412039,integ:916212488,quem:1787925449,obs:93969911,folga:1140366634,ret:1006593510,liderp:896655817,teve:146449602};
+const E={picador:1705658453,data:1626436814,turno:1033006452,como:968953740,ini:70605036,fim:1628866241,fazenda:1781969229,lider:1176847503,hi:754261998,hf:391253125,m3:1724153765,diesel:1107412039,integ:916212488,quem:1787925449,obs:93969911,folga:1140366634,ret:1006593510,rampa:1068462503,liderp:896655817,teve:146449602};
 const LID=['Paulo Cesar (PI-01)','Emerson (PI-02)','Marcos Vinicius (PI-03)','Jeferson (PI-04)','Maxwell (Folguistas)','PI-05'];
 const EQ=[
  {pg:2,c:546012074,n:105195887,o:537260798,m:['Paulo Cesar - Encarregado','Luis Eduardo - Escavadeira','Leonardo - Op. Picador','Anderson Pinheiro - Op. Pá','Ederson - Tratorista','Rafael Castanho - Tratorista']},
@@ -157,14 +158,14 @@ const EQ=[
  {pg:7,c:1816902337,n:1560937276,o:582462928,m:['Encarregado','Luis Gutierre - Op. Picador','Matheus Felipe - Op. Pá','Ruan - Tratorista']}];
 const PE=[[1486055501,1499243166,823690558,113224995,1430079474],[2105056053,1887574920,848196099,1576060304,608576130],[576645755,1114205368,1985768835,451325506,257269066],[429838660,1139572013,1150337114,1279095400,853678431],[1225636343,1257434300,1213296548,1290423734,1738577470],[2054885581,1836942681,905937650,2032032070,null]];
 const TIPOS=['Manutenção corretiva (quebrou algo)','Manutenção preventiva (engraxar, filtro, revisão)','Troca de faca','Abastecimento','Chuva / terreno molhado','Aguardando caminhão','Aguardando trator / escavadeira','Falta de madeira / mudança de quadra ou área','Refeição / troca de turno','Outro (explicar no campo abaixo)'];
-const OPC={picador:['PI-01','PI-02','PI-03','PI-04','PI-05'],turno:['Dia','Noite'],como:['Produziu','Picador parado (manutenção, chuva, mudança de fazenda)'],fazenda:['Baguaçu','Graminha','Palmeiras','Ribeirão Claro','Santa Maria (LDC)','Santa Mônica','Santa Terezinha'],lider:LID,liderp:LID,folga:['Não','Sim'],teve:['Sim','Não']};
+const OPC={picador:['PI-01','PI-02','PI-03','PI-04','PI-05'],turno:['Dia','Noite'],como:['Produziu','Picador parado (manutenção, chuva, mudança de fazenda)'],fazenda:['Baguaçu','Graminha','Palmeiras','Ribeirão Claro','Santa Maria (LDC)','Santa Mônica','Santa Terezinha'],lider:LID,liderp:LID,folga:['Não','Sim'],teve:['Sim','Não'],rampa:['Rampa 1 – Saída João Bolão (Rod. Castelo)','Rampa 2 – Terra (lado da mata)','Rampa 3 – Posto / Igrejinha / Sitiantes']};
 const K={fila:'mcb_fila_v2',hist:'mcb_hist_v2',mem:'mcb_mem_v2'};
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const nb=v=>{let s=String(v).trim();if(!s)return null;if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s.replace(',','.'));return isNaN(n)?null:n};
-const sel={picador:'',turno:'',como:'',fazenda:[],lider:'',liderp:'',folga:'',teve:''};
+const sel={picador:'',turno:'',como:'',fazenda:[],rampa:[],lider:'',liderp:'',folga:'',teve:''};
 let tT;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),3400)}
 
 document.querySelectorAll('[data-c]').forEach(g=>{const k=g.dataset.c;g.innerHTML=OPC[k].map(o=>`<button type="button" aria-pressed="false">${esc(o)}</button>`).join('');
@@ -172,6 +173,7 @@ document.querySelectorAll('[data-c]').forEach(g=>{const k=g.dataset.c;g.innerHTM
 function paint(k){document.querySelectorAll(`[data-c="${k}"] button`).forEach(b=>b.setAttribute('aria-pressed',String(Array.isArray(sel[k])?sel[k].includes(b.textContent):sel[k]===b.textContent)))}
 function pick(k,v,multi){if(multi){sel[k]=sel[k].includes(v)?sel[k].filter(x=>x!==v):[...sel[k],v]}else sel[k]=v;paint(k);
   document.querySelector(`[data-f="${k}"]`)?.classList.remove('bad');
+  if(k==='fazenda'){const pal=sel.fazenda.includes('Palmeiras');$('qRampa').classList.toggle('hide',!pal);if(!pal){sel.rampa=[];paint('rampa')}}
   if(k==='folga')$('qRet').classList.toggle('hide',v!=='Sim');
   if(k==='teve'){if(v==='Sim'&&!$('pars').children.length)addPar();if(v==='Não')$('pars').innerHTML=''}
   if(k==='lider'||k==='liderp'){montarEq();const q=ls.get(K.mem,{})[v];if(q&&!$('quem').value)$('quem').value=q}
@@ -199,7 +201,7 @@ function calc(){const m=nb($('m3').value);$('ton').textContent=m==null?'0':(m/4)
 
 function validar(){let ok=true;const bad=k=>{document.querySelector(`[data-f="${k}"]`).classList.add('bad');ok=false};
   if(!sel.picador)bad('picador');if(!$('data').value)bad('data');if(!sel.turno)bad('turno');if(!sel.como)bad('como');
-  if(sel.como==='Produziu'){if(!sel.fazenda.length)bad('fazenda');if(!sel.lider)bad('lider');
+  if(sel.como==='Produziu'){if(!sel.fazenda.length)bad('fazenda');if(sel.fazenda.includes('Palmeiras')&&!sel.rampa.length)bad('rampa');if(!sel.lider)bad('lider');
     ['hi','hf','m3','diesel'].forEach(k=>{if(nb($(k).value)==null)bad(k)});if(!$('quem').value.trim())bad('quem');if(!sel.folga)bad('folga')}
   else if(sel.como&&!sel.liderp)bad('liderp');
   if(lidAtual()&&!sel.teve)bad('teve');
@@ -211,7 +213,7 @@ function montarURL(){const P=new URLSearchParams();const a=(e,v)=>{if(v!==''&&v!
   const hr=(e,v)=>{if(!v)return;const[h,m]=v.split(':');P.append(`entry.${e}_hour`,h);P.append(`entry.${e}_minute`,m)};
   a(E.picador,sel.picador);dt(E.data,$('data').value);a(E.turno,sel.turno);a(E.como,sel.como);
   const pages=[0];const prod=sel.como==='Produziu';
-  if(prod){pages.push(1);hr(E.ini,$('ini').value);hr(E.fim,$('fim').value);sel.fazenda.forEach(f=>a(E.fazenda,f));a(E.lider,sel.lider);
+  if(prod){pages.push(1);hr(E.ini,$('ini').value);hr(E.fim,$('fim').value);sel.fazenda.forEach(f=>a(E.fazenda,f));if(sel.fazenda.includes('Palmeiras'))sel.rampa.forEach(r=>a(E.rampa,r));a(E.lider,sel.lider);
     a(E.hi,$('hi').value.trim());a(E.hf,$('hf').value.trim());a(E.m3,$('m3').value.trim());a(E.diesel,$('diesel').value.trim());
     a(E.quem,$('quem').value.trim());a(E.obs,$('obs').value.trim());a(E.folga,sel.folga);if(sel.folga==='Sim')dt(E.ret,$('ret').value)}
   else{pages.push(15);a(E.liderp,sel.liderp)}
@@ -231,7 +233,7 @@ $('salvar').addEventListener('click',async()=>{if(!validar()){toast('Falta preen
   toast(navigator.onLine?'Salvo! Enviando…':'Salvo no aparelho. Envia sozinho quando der sinal, mesmo com o app fechado.');enviar()});
 
 function limpar(){['ini','fim','hi','hf','m3','diesel','obs','ret','novo','obseq'].forEach(i=>$(i).value='');
-  Object.assign(sel,{picador:'',turno:'',como:'',fazenda:[],lider:'',liderp:'',folga:'',teve:''});Object.keys(OPC).forEach(paint);
+  Object.assign(sel,{picador:'',turno:'',como:'',fazenda:[],rampa:[],lider:'',liderp:'',folga:'',teve:''});$('qRampa').classList.add('hide');Object.keys(OPC).forEach(paint);
   $('pars').innerHTML='';$('team').innerHTML='';$('qRet').classList.add('hide');$('data').value=hoje();calc();fluxo()}
 
 function hist(id,t,s){const h=ls.get(K.hist,[]);const x=h.find(y=>y.id===id);if(x)x.s=s;else if(t)h.unshift({id,t,s});ls.set(K.hist,h.slice(0,15))}
