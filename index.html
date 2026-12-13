@@ -42,7 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ok{background:var(--g);color:#fff}.again{background:#2a1d00;color:#fff}
 </style>
 <header class="top">
-  <h1>Produção dos picadores<small>Megacenter Biomassa · funciona sem sinal · v9</small></h1>
+  <h1>Produção dos picadores<small>Megacenter Biomassa · funciona sem sinal · v10</small></h1>
   <div class="sig" id="sig"><span class="dot"></span><span id="sigt">…</span></div>
   <div class="fila" id="fila"><b id="filat"></b><div id="filal"></div></div>
 </header>
@@ -139,6 +139,20 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .hist ul{padding:0;margin:0}.hist li{list-style:none;display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 .st{font-weight:700;white-space:nowrap;color:var(--g2)}.st.p{color:var(--amb)}
 </style>
+<section class="hist" id="meus"><h2>📋 Meus lançamentos</h2>
+<style>
+#meus .ml{display:grid;gap:10px;margin-top:10px}#meus .row2{display:grid;grid-template-columns:2fr 1fr auto;gap:8px;align-items:end}
+#meus button.b{min-height:48px;border:0;border-radius:12px;padding:0 16px;font-weight:700;font-size:15px;background:var(--g);color:#fff}
+#meus .card2{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card)}
+#meus .card2 h3{margin:0 0 6px;font-size:16px}#meus .card2 dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:14px}
+#meus .card2 dt{color:#6b6b6b}#meus .card2 dd{margin:0;word-break:break-word}#meus .ed{margin-top:10px}
+#meus .tag{font-size:12px;padding:2px 8px;border-radius:999px;background:#e8f2e8;color:#1b5e20;margin-left:6px}
+#meus .tag.x{background:#eee;color:#666}#meus .f{margin-top:8px}#meus .f label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+#meus .acts{display:flex;gap:8px;margin-top:12px}#meus .acts .c{background:#ddd;color:#222}
+</style>
+<p class="hint" id="mlInfo">Veja tudo o que você lançou nos últimos 30 dias e corrija o que estiver errado (até 7 dias depois).</p>
+<div class="row2"><div><label class="l" for="mlLid">Líder</label><select id="mlLid"></select></div><div><label class="l" for="mlPin">Senha</label><input id="mlPin" inputmode="numeric" maxlength="4" autocomplete="off"></div><button type="button" class="b" id="mlVer">Ver</button></div>
+<div class="ml" id="mlLista"></div></section>
 <section class="hist"><h2>Últimos lançamentos deste aparelho</h2><ul id="hist"></ul></section>
 <div class="save"><button type="button" id="salvar">Salvar lançamento</button></div>
 <div class="toast" id="toast" role="status"></div>
@@ -278,6 +292,51 @@ $('filal').addEventListener('click',e=>{if(e.target.id==='envAgora')enviar()});
 window.addEventListener('online',()=>{render();setTimeout(enviar,1500)});window.addEventListener('offline',render);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();enviar()}});
 setInterval(()=>{if(navigator.onLine)enviar()},60000);
+
+// ===== MEUS LANÇAMENTOS (Matheus 13/12/2026): o líder vê e corrige os lançamentos dele; cada mudança vai para o HISTÓRICO DE EDIÇÕES.
+const API='https://script.google.com/macros/s/AKfycbzv4EDptPruFBf2hwXBRlYWElGIb-rnMYOK52-7bFkaZZKQCYniRXYuy7BTcOS2ullF/exec';
+const ML={itens:[]};
+$('mlLid').innerHTML='<option value="">Escolha…</option>'+LID.filter(x=>x!=='PI-05').map(x=>`<option>${esc(x)}</option>`).join('');
+{const m=ls.get('mcb_ml',{});if(m.l)$('mlLid').value=m.l;if(m.p)$('mlPin').value=m.p}
+function jsonp(params){return new Promise((res,rej)=>{const cb='mlcb'+Date.now()+Math.floor(Math.random()*1e4);const sc=document.createElement('script');
+  const tm=setTimeout(()=>{fim();rej(new Error('Sem resposta. Confira o sinal.'))},30000);
+  function fim(){clearTimeout(tm);delete window[cb];sc.remove()}
+  window[cb]=d=>{fim();res(d)};const q=new URLSearchParams({...params,callback:cb});sc.src=API+'?'+q;sc.onerror=()=>{fim();rej(new Error('Sem conexão.'))};document.body.appendChild(sc)})}
+const CAMPOS=[['Picador'],['Data da produção','Data (dd/mm/aaaa)'],['Turno'],['Como foi o turno?'],['Fazenda'],['Rampa (só Palmeiras)','Rampa'],['Horímetro inicial'],['Horímetro final'],['Produção em m³'],['Diesel abastecido (litros)','Diesel (litros)'],
+  ['Começou às (só se o turno foi dividido com outra equipe)','Começou às'],['Terminou às (só se o turno foi dividido com outra equipe)','Terminou às'],['Quem está preenchendo'],['Observações']];
+for(let i=1;i<=6;i++)['hora de início','hora de fim','tipo','o que aconteceu'].forEach(x=>CAMPOS.push([`Parada ${i} - ${x}`]));
+CAMPOS.push(['A equipe sai de folga depois deste turno?','Sai de folga?'],['Data de retorno da folga (só se marcou Sim)','Volta da folga']);
+function camposItem(it){const out=[];const by=h=>it.campos.filter(c=>c.h===h);
+  CAMPOS.forEach(([h,l])=>{const c=by(h)[0];if(c)out.push({...c,l:l||h})});
+  // equipe: a coluna da página do líder que estiver preenchida (e as duas seguintes)
+  const eq=it.campos.find(c=>c.h.startsWith('Equipe de hoje')&&c.v);if(eq){out.push({...eq,l:'Equipe que trabalhou'});[1,2].forEach(k=>{const c=it.campos[eq.c+k];if(c)out.push({...c,l:k===1?'Entrou alguém diferente':'Observação da equipe'})})}
+  return out}
+const val=(it,h)=>(it.campos.find(c=>c.h===h)||{}).v||'';
+function cardHTML(it,i){const cs=camposItem(it).filter(c=>c.v);const t=val(it,'Produção em m³');
+  return `<div class="card2"><h3>${esc(val(it,'Picador'))} · ${esc(val(it,'Data da produção'))} · ${esc(val(it,'Turno'))}${t?' · '+esc(t)+' m³':''}<span class="tag ${it.editavel?'':'x'}">${it.editavel?'pode corrigir':'só ver'}</span></h3>
+  <dl><dt>Enviado em</dt><dd>${esc(it.campos[0].v)}</dd>${cs.filter(c=>!['Picador','Data da produção','Turno'].includes(c.h)).map(c=>`<dt>${esc(c.l)}</dt><dd>${esc(c.v)}</dd>`).join('')}</dl>
+  ${it.editavel?`<div class="ed" id="ed${i}"><button type="button" class="b" data-ed="${i}">✏️ Corrigir</button></div>`:''}</div>`}
+async function mlVer(){const l=$('mlLid').value,p=$('mlPin').value.trim();if(!l||!/^\d{4}$/.test(p)){toast('Escolha o líder e digite a senha de 4 números');return}
+  if(!API){toast('Em ativação – disponível em breve');return}
+  $('mlLista').innerHTML='<p class="hint">Carregando…</p>';
+  try{const d=await jsonp({lider:l,pin:p});if(!d.ok)throw new Error(d.erro||'Erro');ls.set('mcb_ml',{l,p});ML.itens=d.itens;
+    $('mlLista').innerHTML=d.itens.length?d.itens.map(cardHTML).join(''):'<p class="hint">Nenhum lançamento seu nos últimos 30 dias.</p>'}
+  catch(e){$('mlLista').innerHTML=`<p class="hint">${esc(e.message)}</p>`}}
+$('mlVer').addEventListener('click',mlVer);
+$('mlLista').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ed!=null){const i=+b.dataset.ed,it=ML.itens[i];const box=$('ed'+i);
+    box.innerHTML=camposItem(it).map(c=>`<div class="f"><label>${esc(c.l)}</label>${c.v.length>60||/Observa|aconteceu|Equipe que/.test(c.l)?`<textarea data-c="${c.c}">${esc(c.v)}</textarea>`:`<input data-c="${c.c}" value="${esc(c.v)}">`}</div>`).join('')+
+      `<div class="acts"><button type="button" class="b" data-salva="${i}">Salvar correção</button><button type="button" class="b c" data-cancela="1">Cancelar</button></div>`;return}
+  if(b.dataset.cancela){mlVer();return}
+  if(b.dataset.salva!=null){const i=+b.dataset.salva,it=ML.itens[i],box=$('ed'+i),mud={};
+    box.querySelectorAll('[data-c]').forEach(x=>{const c=+x.dataset.c,o=(it.campos[c]||{}).v||'';if(x.value.trim()!==o.trim())mud[c]=x.value.trim()});
+    if(!Object.keys(mud).length){toast('Nada mudou');return}
+    const iD=it.campos.find(c=>c.h==='Data da produção').c;if(mud[iD]!=null&&!/^\d{2}\/\d{2}\/\d{4}$/.test(mud[iD])){toast('Data no formato dd/mm/aaaa');return}
+    if(!confirm('Confirmar a correção? O Matheus vê o que foi mudado.'))return;
+    b.disabled=true;b.textContent='Salvando…';
+    try{const m=ls.get('mcb_ml',{});const d=await jsonp({acao:'editar',lider:m.l,pin:m.p,linha:it.linha,mudancas:JSON.stringify(mud)});if(!d.ok)throw new Error(d.erro||'Erro');
+      toast(`Corrigido ✓ (${d.alterados} campo${d.alterados===1?'':'s'})`);mlVer()}
+    catch(err){toast(err.message);b.disabled=false;b.textContent='Salvar correção'}}});
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.enviados){const n=e.data.enviados.length;e.data.enviados.forEach(id=>hist(id,'','e'));render();if(n)toast(n===1?'1 lançamento enviado ✓':`${n} lançamentos enviados ✓`)}})}
 // Lançamentos que ficaram na versão anterior (guardados no localStorage) passam para a fila nova.
