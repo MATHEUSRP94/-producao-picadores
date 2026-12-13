@@ -42,7 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ok{background:var(--g);color:#fff}.again{background:#2a1d00;color:#fff}
 </style>
 <header class="top">
-  <h1>Produção dos picadores<small>Megacenter Biomassa · funciona sem sinal · v8</small></h1>
+  <h1>Produção dos picadores<small>Megacenter Biomassa · funciona sem sinal · v9</small></h1>
   <div class="sig" id="sig"><span class="dot"></span><span id="sigt">…</span></div>
   <div class="fila" id="fila"><b id="filat"></b><div id="filal"></div></div>
 </header>
@@ -159,7 +159,7 @@ const EQ=[
 const PE=[[1486055501,1499243166,823690558,113224995,1430079474],[2105056053,1887574920,848196099,1576060304,608576130],[576645755,1114205368,1985768835,451325506,257269066],[429838660,1139572013,1150337114,1279095400,853678431],[1225636343,1257434300,1213296548,1290423734,1738577470],[2054885581,1836942681,905937650,2032032070,null]];
 const TIPOS=['Manutenção corretiva (quebrou algo)','Manutenção preventiva (engraxar, filtro, revisão)','Troca de faca','Abastecimento','Chuva / terreno molhado','Aguardando caminhão','Aguardando trator / escavadeira','Falta de madeira / mudança de quadra ou área','Refeição / troca de turno','Outro (explicar no campo abaixo)'];
 const OPC={picador:['PI-01','PI-02','PI-03','PI-04','PI-05'],turno:['Dia','Noite'],como:['Produziu','Picador parado (manutenção, chuva, mudança de fazenda)'],fazenda:['Baguaçu','Graminha','Palmeiras','Ribeirão Claro','Santa Maria (LDC)','Santa Mônica','Santa Terezinha'],lider:LID,liderp:LID,folga:['Não','Sim'],teve:['Sim','Não'],rampa:['Rampa 1 – Saída João Bolão (Rod. Castelo)','Rampa 2 – Terra (lado da mata)','Rampa 3 – Posto / Igrejinha / Sitiantes']};
-const K={fila:'mcb_fila_v2',hist:'mcb_hist_v2',mem:'mcb_mem_v2'};
+const K={fila:'mcb_fila_v2',hist:'mcb_hist_v2',mem:'mcb_mem_v2',chaves:'mcb_chaves_v1'};
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -173,6 +173,15 @@ function dataImpossivel(){const v=$('data').value;if(!v||!sel.turno)return '';co
   if(v===h&&sel.turno==='Dia'&&hr<16)return 'O turno do DIA de hoje ainda não terminou. Se é a produção de ontem, troque a data para ontem.';
   if(v===h&&sel.turno==='Noite'&&hr<18)return 'A NOITE de hoje ainda não começou. Se é a noite passada, troque a data para ontem.';
   return ''}
+// Lançamento repetido (Matheus 13/12/2026): o mesmo picador + data + turno não pode ser lançado duas vezes.
+function chaveAtual(){return sel.picador&&$('data').value&&sel.turno?`${sel.picador}|${$('data').value}|${sel.turno}`:''}
+function chavesSalvas(){const c=ls.get(K.chaves,[]);const ano=new Date().getFullYear();
+  ls.get(K.hist,[]).forEach(x=>{if(x.k){if(!c.some(y=>y.k===x.k))c.push({k:x.k,t:x.t});return}
+    const m=String(x.t).match(/^(PI-0\d) · (\d{2})\/(\d{2}) (Dia|Noite)/);if(m){let y=ano;if(+m[3]>new Date().getMonth()+1)y--;const k=`${m[1]}|${y}-${m[3]}-${m[2]}|${m[4]}`;if(!c.some(z=>z.k===k))c.push({k,t:x.t})}});
+  return c}
+function repetido(){const k=chaveAtual();if(!k)return '';const x=chavesSalvas().find(y=>y.k===k);if(!x)return '';
+  const[p,d,t]=k.split('|');const[,mm,dd]=d.split('-');
+  return `O ${p} do dia ${dd}/${mm}, turno ${t}, JÁ FOI LANÇADO neste aparelho (${x.t.split(' · ').slice(2).join(' · ')}). Não dá para lançar o mesmo turno duas vezes. Se a data ou o picador estão errados, confira. Se precisa corrigir o lançamento anterior, chame o número da operação (16) 99640-2376.`}
 const nb=v=>{let s=String(v).trim();if(!s)return null;if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s.replace(',','.'));return isNaN(n)?null:n};
 const sel={picador:'',turno:'',como:'',fazenda:[],rampa:[],lider:'',liderp:'',folga:'',teve:''};
 let tT;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),3400)}
@@ -211,6 +220,7 @@ function calc(){const m=nb($('m3').value);$('ton').textContent=m==null?'0':(m/4)
 function validar(){let ok=true;const bad=k=>{document.querySelector(`[data-f="${k}"]`).classList.add('bad');ok=false};
   if(!sel.picador)bad('picador');if(!$('data').value)bad('data');
   {const m=dataImpossivel();if(m){bad('data');toast(m);const er=document.querySelector('[data-f="data"] .err');if(er)er.textContent=m}else{const er=document.querySelector('[data-f="data"] .err');if(er)er.textContent='Informe a data'}}if(!sel.turno)bad('turno');if(!sel.como)bad('como');
+  {const m=repetido();if(m){bad('data');const er=document.querySelector('[data-f="data"] .err');if(er)er.textContent=m;setTimeout(()=>toast('Esse turno já foi lançado – confira a data e o turno'),50)}}
   if(sel.como==='Produziu'){if(!sel.fazenda.length)bad('fazenda');if(sel.fazenda.includes('Palmeiras')&&!sel.rampa.length)bad('rampa');if(!sel.lider)bad('lider');
     ['hi','hf','m3','diesel'].forEach(k=>{if(nb($(k).value)==null)bad(k)});if(!$('quem').value.trim())bad('quem');if(!sel.folga)bad('folga')}
   else if(sel.como&&!sel.liderp)bad('liderp');
@@ -239,14 +249,15 @@ $('salvar').addEventListener('click',async()=>{if(!validar()){toast('Falta preen
     t:`${sel.picador} · ${d[2]}/${d[1]} ${sel.turno} · ${sel.como==='Produziu'?($('m3').value.trim()+' m³'):'parado'}`,em:new Date().toLocaleString('pt-BR')};
   try{await FILA.por(r)}catch(e){toast('Não consegui guardar neste aparelho. Tente de novo.');return}
   if(lidAtual()&&$('quem').value.trim()){const m=ls.get(K.mem,{});m[lidAtual()]=$('quem').value.trim();ls.set(K.mem,m)}
-  hist(r.id,r.t,'p');limpar();await render();window.scrollTo({top:0,behavior:'smooth'});
+  r.k=chaveAtual();{const c=ls.get(K.chaves,[]);c.unshift({k:r.k,t:r.t});ls.set(K.chaves,c.slice(0,120))}
+  hist(r.id,r.t,'p',r.k);limpar();await render();window.scrollTo({top:0,behavior:'smooth'});
   toast(navigator.onLine?'Salvo! Enviando…':'Salvo no aparelho. Envia sozinho quando der sinal, mesmo com o app fechado.');enviar()});
 
 function limpar(){['ini','fim','hi','hf','m3','diesel','obs','ret','novo','obseq'].forEach(i=>$(i).value='');
   Object.assign(sel,{picador:'',turno:'',como:'',fazenda:[],rampa:[],lider:'',liderp:'',folga:'',teve:''});$('qRampa').classList.add('hide');Object.keys(OPC).forEach(paint);
   $('pars').innerHTML='';$('team').innerHTML='';$('qRet').classList.add('hide');$('data').value=hoje();calc();fluxo()}
 
-function hist(id,t,s){const h=ls.get(K.hist,[]);const x=h.find(y=>y.id===id);if(x)x.s=s;else if(t)h.unshift({id,t,s});ls.set(K.hist,h.slice(0,15))}
+function hist(id,t,s,k){const h=ls.get(K.hist,[]);const x=h.find(y=>y.id===id);if(x)x.s=s;else if(t)h.unshift({id,t,s,k});ls.set(K.hist,h.slice(0,15))}
 async function render(){const on=navigator.onLine;let f=[];try{f=await FILA.todos()}catch(e){}
   const ids=new Set(f.map(x=>x.id));const h0=ls.get(K.hist,[]);let mud=0;h0.forEach(x=>{if(x.s==='p'&&!ids.has(x.id)){x.s='e';mud=1}});if(mud)ls.set(K.hist,h0);
   $('sig').classList.toggle('off',!on);$('sigt').textContent=on?'Com sinal':'Sem sinal';
