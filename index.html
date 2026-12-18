@@ -277,6 +277,13 @@ function limpar(){['ini','fim','hi','hf','m3','diesel','obs','ret','novo','obseq
   Object.assign(sel,{picador:'',turno:'',como:'',fazenda:[],rampa:[],lider:'',liderp:'',folga:'',teve:''});$('qRampa').classList.add('hide');Object.keys(OPC).forEach(paint);
   $('pars').innerHTML='';$('team').innerHTML='';$('qRet').classList.add('hide');$('data').value=hoje();calc();fluxo()}
 
+// Link fixo de cada líder (tablet): ?pi=PI-01 | PI-02 | PI-03 | PI-05 | VOLANTE – já deixa picador e líder marcados.
+const FIXO_MAP={'PI-01':3,'PI-02':1,'PI-03':2,'PI-05':0,'VOLANTE':4};
+const FIXO=(()=>{try{const q=new URLSearchParams(location.search).get('pi');if(q){const v=q.toUpperCase();if(v in FIXO_MAP){ls.set('mcb_fixo',v);return v}}}catch(e){}return ls.get('mcb_fixo','')})();
+function aplicarFixo(){if(!FIXO)return;const v=LIDV[FIXO_MAP[FIXO]];if(FIXO!=='VOLANTE'){sel.picador=FIXO;paint('picador')}
+  sel.lider=v;sel.liderp=v;paint('lider');paint('liderp');try{montarEq();const q=ls.get(K.mem,{})[v];if(q&&!$('quem').value)$('quem').value=q}catch(e){}try{fluxo()}catch(e){}}
+const _limpar=limpar;limpar=function(){_limpar();aplicarFixo()};
+setTimeout(aplicarFixo,0);
 function hist(id,t,s,k){const h=ls.get(K.hist,[]);const x=h.find(y=>y.id===id);if(x)x.s=s;else if(t)h.unshift({id,t,s,k});ls.set(K.hist,h.slice(0,15))}
 async function render(){const on=navigator.onLine;let f=[];try{f=await FILA.todos()}catch(e){}
   const ids=new Set(f.map(x=>x.id));const h0=ls.get(K.hist,[]);let mud=0;h0.forEach(x=>{if(x.s==='p'&&!ids.has(x.id)){x.s='e';mud=1}});if(mud)ls.set(K.hist,h0);
