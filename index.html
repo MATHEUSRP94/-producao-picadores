@@ -163,6 +163,12 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSf5qLVxlRykrskvpaxyCWveXGRAv9JAClqclYKVyvT4QsINDA/formResponse';
 const E={picador:1705658453,data:1626436814,turno:1033006452,como:968953740,ini:70605036,fim:1628866241,fazenda:1781969229,lider:1176847503,hi:754261998,hf:391253125,m3:1724153765,diesel:1107412039,integ:916212488,quem:1787925449,obs:93969911,folga:1140366634,ret:1006593510,rampa:1068462503,liderp:896655817,teve:146449602};
 const LID=['Paulo Cesar (PI-01)','Emerson (PI-02)','Marcos Vinicius (PI-03)','Jeferson (PI-04)','Maxwell (Folguistas)','PI-05'];
+// Escala nova dos picadores a partir de SÁB 19/12/2026 (Matheus 17/12): só muda o NOME que o líder vê no app.
+// O valor enviado ao formulário continua o de LID (mesmas opções do Google Form) e cada líder continua com a MESMA equipe.
+const LIDV=(new Date()>=new Date(2026,11,19))
+  ?['Paulo Cesar (PI-05)','Emerson (PI-02)','Marcos Vinicius (PI-03)','Jeferson (PI-01)','Maxwell (Folguista)','Equipe PI-05']
+  :LID.slice();
+const lidForm=v=>{const i=LIDV.indexOf(v);return i<0?v:LID[i]};
 const EQ=[
  {pg:2,c:546012074,n:105195887,o:537260798,m:['Paulo Cesar - Encarregado','Luis Eduardo - Escavadeira','Leonardo - Op. Picador','Anderson Pinheiro - Op. Pá','Ederson - Tratorista','Rafael Castanho - Tratorista']},
  {pg:3,c:213376525,n:693881540,o:857252863,m:['Emerson - Encarregado','Valdinei - Escavadeira','Gleison - Op. Picador','Afonso - Op. Pá','Maicon - Tratorista','Ranildo - Tratorista']},
@@ -172,7 +178,7 @@ const EQ=[
  {pg:7,c:1816902337,n:1560937276,o:582462928,m:['Encarregado','Luis Gutierre - Op. Picador','Matheus Felipe - Op. Pá','Ruan - Tratorista']}];
 const PE=[[1486055501,1499243166,823690558,113224995,1430079474],[2105056053,1887574920,848196099,1576060304,608576130],[576645755,1114205368,1985768835,451325506,257269066],[429838660,1139572013,1150337114,1279095400,853678431],[1225636343,1257434300,1213296548,1290423734,1738577470],[2054885581,1836942681,905937650,2032032070,null]];
 const TIPOS=['Manutenção corretiva (quebrou algo)','Manutenção preventiva (engraxar, filtro, revisão)','Troca de faca','Abastecimento','Chuva / terreno molhado','Aguardando caminhão','Aguardando trator / escavadeira','Falta de madeira / mudança de quadra ou área','Refeição / troca de turno','Outro (explicar no campo abaixo)'];
-const OPC={picador:['PI-01','PI-02','PI-03','PI-04','PI-05'],turno:['Dia','Noite'],como:['Produziu','Picador parado (manutenção, chuva, mudança de fazenda)'],fazenda:['Baguaçu','Graminha','Palmeiras','Ribeirão Claro','Santa Maria (LDC)','Santa Mônica','Santa Terezinha'],lider:LID,liderp:LID,folga:['Não','Sim'],teve:['Sim','Não'],rampa:['Rampa 1 – Saída João Bolão (Rod. Castelo)','Rampa 2 – Terra (lado da mata)','Rampa 3 – Posto / Igrejinha / Sitiantes']};
+const OPC={picador:['PI-01','PI-02','PI-03','PI-04','PI-05'],turno:['Dia','Noite'],como:['Produziu','Picador parado (manutenção, chuva, mudança de fazenda)'],fazenda:['Baguaçu','Graminha','Palmeiras','Ribeirão Claro','Santa Maria (LDC)','Santa Mônica','Santa Terezinha'],lider:LIDV,liderp:LIDV,folga:['Não','Sim'],teve:['Sim','Não'],rampa:['Rampa 1 – Saída João Bolão (Rod. Castelo)','Rampa 2 – Terra (lado da mata)','Rampa 3 – Posto / Igrejinha / Sitiantes']};
 const K={fila:'mcb_fila_v2',hist:'mcb_hist_v2',mem:'mcb_mem_v2',chaves:'mcb_chaves_v1'};
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const $=id=>document.getElementById(id);
@@ -214,7 +220,7 @@ function lidAtual(){return sel.como==='Produziu'?sel.lider:sel.liderp}
 function fluxo(){const p=sel.como==='Produziu',pa=sel.como.startsWith('Picador parado');
   $('sProd').classList.toggle('hide',!p);$('sPar').classList.toggle('hide',!pa);
   const l=lidAtual();$('sEq').classList.toggle('hide',!l);$('sParadas').classList.toggle('hide',!l)}
-function montarEq(){const i=LID.indexOf(lidAtual());if(i<0)return;$('eqT').textContent='Equipe – '+LID[i];
+function montarEq(){const i=LIDV.indexOf(lidAtual());if(i<0)return;$('eqT').textContent='Equipe – '+LIDV[i];
   $('team').innerHTML=EQ[i].m.map((m,j)=>`<label><input type="checkbox" checked data-m="${j}"> ${esc(m)}</label>`).join('')}
 
 function addPar(){const n=$('pars').children.length;if(n>=6)return;const d=document.createElement('div');d.className='par';
@@ -247,11 +253,11 @@ function montarURL(){const P=new URLSearchParams();const a=(e,v)=>{if(v!==''&&v!
   const hr=(e,v)=>{if(!v)return;const[h,m]=v.split(':');P.append(`entry.${e}_hour`,h);P.append(`entry.${e}_minute`,m)};
   a(E.picador,sel.picador);dt(E.data,$('data').value);a(E.turno,sel.turno);a(E.como,sel.como);
   const pages=[0];const prod=sel.como==='Produziu';
-  if(prod){pages.push(1);hr(E.ini,$('ini').value);hr(E.fim,$('fim').value);sel.fazenda.forEach(f=>a(E.fazenda,f));if(sel.fazenda.includes('Palmeiras'))sel.rampa.forEach(r=>a(E.rampa,r));a(E.lider,sel.lider);
+  if(prod){pages.push(1);hr(E.ini,$('ini').value);hr(E.fim,$('fim').value);sel.fazenda.forEach(f=>a(E.fazenda,f));if(sel.fazenda.includes('Palmeiras'))sel.rampa.forEach(r=>a(E.rampa,r));a(E.lider,lidForm(sel.lider));
     a(E.hi,$('hi').value.trim());a(E.hf,$('hf').value.trim());a(E.m3,$('m3').value.trim());a(E.diesel,$('diesel').value.trim());
     a(E.quem,$('quem').value.trim());a(E.obs,$('obs').value.trim());a(E.folga,sel.folga);if(sel.folga==='Sim')dt(E.ret,$('ret').value)}
-  else{pages.push(15);a(E.liderp,sel.liderp)}
-  const eq=EQ[LID.indexOf(lidAtual())];pages.push(eq.pg);
+  else{pages.push(15);a(E.liderp,lidForm(sel.liderp))}
+  const eq=EQ[LIDV.indexOf(lidAtual())];pages.push(eq.pg);
   $('team').querySelectorAll('input:checked').forEach(c=>a(eq.c,eq.m[+c.dataset.m]));a(eq.n,$('novo').value.trim());a(eq.o,$('obseq').value.trim());
   pages.push(8);a(E.teve,sel.teve);
   [...$('pars').children].forEach((p,i)=>{const e=PE[i];pages.push(9+i);hr(e[0],p.querySelector('.pi').value);hr(e[1],p.querySelector('.pf').value);a(e[2],p.querySelector('.pt').value);a(e[3],p.querySelector('.pd').value.trim());
@@ -296,7 +302,7 @@ setInterval(()=>{if(navigator.onLine)enviar()},60000);
 // ===== MEUS LANÇAMENTOS (Matheus 13/12/2026): o líder vê e corrige os lançamentos dele; cada mudança vai para o HISTÓRICO DE EDIÇÕES.
 const API='https://script.google.com/macros/s/AKfycbzv4EDptPruFBf2hwXBRlYWElGIb-rnMYOK52-7bFkaZZKQCYniRXYuy7BTcOS2ullF/exec';
 const ML={itens:[]};
-$('mlLid').innerHTML='<option value="">Escolha…</option>'+LID.filter(x=>x!=='PI-05').map(x=>`<option>${esc(x)}</option>`).join('');
+$('mlLid').innerHTML='<option value="">Escolha…</option>'+LID.filter(x=>x!=='PI-05').map(x=>`<option value="${esc(x)}">${esc(LIDV[LID.indexOf(x)])}</option>`).join('');
 {const m=ls.get('mcb_ml',{});if(m.l)$('mlLid').value=m.l;if(m.p)$('mlPin').value=m.p}
 function jsonp(params){return new Promise((res,rej)=>{const cb='mlcb'+Date.now()+Math.floor(Math.random()*1e4);const sc=document.createElement('script');
   const tm=setTimeout(()=>{fim();rej(new Error('Sem resposta. Confira o sinal.'))},30000);
